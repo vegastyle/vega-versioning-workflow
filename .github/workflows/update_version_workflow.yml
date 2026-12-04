@@ -100,38 +100,41 @@ jobs:
     if: ${{ needs.branch-gate.outputs.allowed == 'True' }}
     runs-on: ubuntu-latest
     outputs:
-      head-commit-subject: ${{ steps.get_head_commit_subject.outputs.subject }}
-      head-commit-description: ${{ steps.get_head_commit_description.outputs.description }}
+      head-commit-subject: ${{ steps.get_commit_messages.outputs.subject }}
+      head-commit-description: ${{ steps.get_commit_messages.outputs.description }}
     steps:
       - name: Get repo
         uses: actions/checkout@v6
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
-      - name: Print head git commit message title
-        id: get_head_commit_subject
+      - name: Collect pushed commit messages
+        id: get_commit_messages
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
         run: |
-          echo "subject<<EOF" >> $GITHUB_OUTPUT
-          if [ "${{ github.event.before }}" = "0000000000000000000000000000000000000000" ]; then
-            # New branch - just get the current commit
-            git log -1 --pretty=%s >> $GITHUB_OUTPUT
-          else
-            # Get all commit subjects in this push
-            git log --pretty=%s ${{ github.event.before }}..${{ github.event.after }} >> $GITHUB_OUTPUT
-          fi
-          echo "EOF" >> $GITHUB_OUTPUT
-      - name: Print head git commit message body
-        id: get_head_commit_description
-        run: |
-          echo "description<<EOF" >> $GITHUB_OUTPUT
-          if [ "${{ github.event.before }}" = "0000000000000000000000000000000000000000" ]; then
-            # New branch - just get the current commit
-            git log -1 --pretty=%b >> $GITHUB_OUTPUT
-          else
-            # Get all commit bodies in this push
-            git log --pretty=%b ${{ github.event.before }}..${{ github.event.after }} >> $GITHUB_OUTPUT
-          fi
-          echo "EOF" >> $GITHUB_OUTPUT
+          python3 - <<'PY'
+          import os
+          import subprocess
+          import uuid
+
+          before, after = os.environ["BEFORE"], os.environ["AFTER"]
+          # A new branch has no base SHA; inspect only the pushed head.
+          revisions = ["-1", "--end-of-options", after] if before == "0" * 40 else [
+              "--end-of-options", f"{before}..{after}"
+          ]
+          with open(os.environ["GITHUB_OUTPUT"], "ab") as output:
+              for name, fmt in ((b"subject", "%s"), (b"description", "%b")):
+                  message = subprocess.check_output(
+                      ["git", "log", "--encoding=UTF-8", f"--pretty={fmt}", *revisions, "--"]
+                  ).removesuffix(b"\n")
+                  lines = set(message.splitlines())
+                  delimiter = uuid.uuid4().hex.encode("ascii")
+                  while delimiter in lines:
+                      delimiter = uuid.uuid4().hex.encode("ascii")
+                  output.write(name + b"<<" + delimiter + b"\n" + message + b"\n" + delimiter + b"\n")
+          PY
 
 
   update-semantic-version:
@@ -163,17 +166,25 @@ jobs:
         run: pip install git+https://github.com/vegastyle/vega-packaging.git@v0.8.0
 
       - name: Run script
-        run: >
-          update_semantic_version
-          --subject "${{needs.check-commit-message.outputs.head-commit-subject}}"
-          --description "${{needs.check-commit-message.outputs.head-commit-description}}"
-          --changelog_path CHANGELOG.md
-          --pyproject_path ${{ inputs.pyproject_path || 'pyproject.toml' }}
-          --react_package_path ${{ inputs.react_package_path || 'package.json' }}
-          --dockerfile_path ${{ inputs.dockerfile_path || 'Dockerfile' }}
-          --cargo_path ${{ inputs.cargo_path || 'Cargo.toml' }}
-          --github_env
-          --verbose
+        # Commit text and paths are data, not shell source.
+        env:
+          COMMIT_SUBJECT: ${{ needs.check-commit-message.outputs.head-commit-subject }}
+          COMMIT_DESCRIPTION: ${{ needs.check-commit-message.outputs.head-commit-description }}
+          PYPROJECT_PATH: ${{ inputs.pyproject_path || 'pyproject.toml' }}
+          REACT_PACKAGE_PATH: ${{ inputs.react_package_path || 'package.json' }}
+          DOCKERFILE_PATH: ${{ inputs.dockerfile_path || 'Dockerfile' }}
+          CARGO_PATH: ${{ inputs.cargo_path || 'Cargo.toml' }}
+        run: |
+          update_semantic_version \
+            --subject="$COMMIT_SUBJECT" \
+            --description="$COMMIT_DESCRIPTION" \
+            --changelog_path CHANGELOG.md \
+            --pyproject_path="$PYPROJECT_PATH" \
+            --react_package_path="$REACT_PACKAGE_PATH" \
+            --dockerfile_path="$DOCKERFILE_PATH" \
+            --cargo_path="$CARGO_PATH" \
+            --github_env \
+            --verbose
 
       - name: Capture env outputs for downstream jobs
         id: capture_env

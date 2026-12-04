@@ -230,16 +230,18 @@ jobs:
 
 ## Validation
 
-Run the branch-policy and workflow-guard regression tests locally:
+Run the branch-policy, workflow-guard, and commit transport regression tests locally (transport tests require Bash and Git):
 
 ```sh
 python -m pip install -r requirements-test.txt
 python -m unittest discover -s tests -v
 ```
 
-Run `actionlint` against `.github/workflows/*.yml` to check Actions syntax. Local tests execute the embedded gate and check explicit job predicates; they do not emulate GitHub's runner scheduling. Before rollout, test the push caller and both reusable entry points in a disposable repository: allowed pushes create tags, excluded/ignored pushes create none, and failed/skipped versioning never starts tag-dependent jobs.
+Run `actionlint` against `.github/workflows/*.yml` to check Actions syntax. Local tests execute the embedded gate, check explicit job predicates, and exercise commit collection and the CLI argument handoff in Bash. They do not emulate GitHub's runner scheduling. Before rollout, test the push caller and both reusable entry points in a disposable repository: allowed pushes create tags, excluded/ignored pushes create none, and failed/skipped versioning never starts tag-dependent jobs.
 
 ## Commit Hashtags
+
+For a push containing multiple commits, versioning collects their subjects and bodies across the pushed range. Quotes, dollar signs, backticks, and newlines are passed as text; no shell escaping is needed in commit messages.
 
 | Hashtag | Effect |
 |---|---|
