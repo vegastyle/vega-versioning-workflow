@@ -14,6 +14,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Excluded branches, tag/deletion pushes, unsupported caller events, and `[#ignore]` pushes do not authorize downstream jobs. The versioning workflow exposes an `eligible` output for consumers.
 
 
+## [1.7.2] - 2026/12/04 00:25:07
+
+### Fixed
+
+- issues when multiple messages are combined together, additional double-quotes are introduced breaking the linux shell command being ran. Changes the consolidation of the messages into a python script that ensures messages show up under one string.
+
+
 ## [1.7.1] - 2026/10/30 00:02:31
 
 ### Added
