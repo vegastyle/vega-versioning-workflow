@@ -14,6 +14,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Excluded branches, tag/deletion pushes, unsupported caller events, and `[#ignore]` pushes do not authorize downstream jobs. The versioning workflow exposes an `eligible` output for consumers.
 
 
+## [1.7.6] - 2026/12/13 06:13:35
+
+### Removed
+
+- removed incorrectly committed files
+
+
 ## [1.7.5] - 2026/12/13 06:08:30
 
 ### Added
