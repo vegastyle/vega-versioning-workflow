@@ -120,8 +120,8 @@ jobs:
           import uuid
 
           before, after = os.environ["BEFORE"], os.environ["AFTER"]
-          # A new branch has no base SHA; inspect only the pushed head.
-          revisions = ["-1", "--end-of-options", after] if before == "0" * 40 else [
+          # New branches use an all-zero base in either SHA-1 or SHA-256.
+          revisions = ["-1", "--end-of-options", after] if set(before) == {"0"} else [
               "--end-of-options", f"{before}..{after}"
           ]
           with open(os.environ["GITHUB_OUTPUT"], "ab") as output:
