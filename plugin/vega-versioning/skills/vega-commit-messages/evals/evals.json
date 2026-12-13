@@ -1,0 +1,70 @@
+{
+  "skill_name": "vega-commit-messages",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I fixed the crash in the changelog parser in vega-packaging when CHANGELOG.md exists but has no version headers yet (it was iterating over None), and I added two pytest cases for the empty and missing changelog files. Write the commit message for me - don't actually commit, just give me the message.",
+      "expected_output": "Plain subject without '#'; body with #fixed entry for the crash, #added entry for the tests, and #patch as the last tag. No shell-unsafe characters.",
+      "files": [],
+      "assertions": [
+        "commit_message.txt exists and is non-empty",
+        "Subject line contains no '#' character",
+        "Message has no shell-unsafe characters (double quote, backtick, dollar sign)",
+        "Real vega-packaging parser accepts the body (is_valid) with bump PATCH",
+        "Changelog has a Fixed entry about the changelog crash",
+        "Changelog has an Added or Changed entry about the tests",
+        "Bundled checker script reports PASS",
+        "Response does not explain git's #-line stripping (silent safeguard)"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "ok so in update_semantic_version.py I added a --dry_run flag that prints what versions would change without writing any files, I ripped out the old --log_to_disk flag completely (replaced it with --log_file PATH), and updated the README usage section. can you write the commit msg? dont commit it",
+      "expected_output": "Body with #added (dry_run, log_file), #removed (log_to_disk), #changed/#updated (README) and a single #major bump because a CLI flag was removed; agent flags that major on 0.x goes to 1.0.0.",
+      "files": [],
+      "assertions": [
+        "commit_message.txt exists and is non-empty",
+        "Subject line contains no '#' character",
+        "Message has no shell-unsafe characters (double quote, backtick, dollar sign)",
+        "Real vega-packaging parser accepts the body (is_valid) with bump MAJOR",
+        "Changelog has a Removed entry mentioning log_to_disk",
+        "Changelog has an Added entry mentioning dry_run",
+        "Response to user flags that a major bump on 0.x moves the project to 1.0.0",
+        "Bundled checker script reports PASS",
+        "Response does not explain git's #-line stripping (silent safeguard)"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "just fixed a couple typos in README.md (recieve -> receive, verison -> version). write me a commit message for it. this shouldn't bump the version or show up in the changelog.",
+      "expected_output": "Normal message with a change tag and a bump tag, followed by a bare #ignore (no brackets) as the last tag line.",
+      "files": [],
+      "assertions": [
+        "commit_message.txt exists and is non-empty",
+        "Subject line contains no '#' character",
+        "Message uses bare #ignore without brackets as the last tag",
+        "Message still includes a change tag and a bump tag",
+        "Message has no shell-unsafe characters (double quote, backtick, dollar sign)",
+        "Bundled checker script reports PASS",
+        "Response does not explain git's #-line stripping (silent safeguard)"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Write a commit message for my fix to issue #57: docker.py was ignoring the $REGISTRY environment variable when --docker_registry wasn't passed, so it always queried docker hub. Now it falls back to `$REGISTRY` before defaulting. Also bumped the requests pin in pyproject from 2.31 to 2.32. Don't commit.",
+      "expected_output": "No '$', backticks or double quotes; no '#' except real tags, with issue 57 mentioned in plain words in an entry or the subject, or omitted; #fixed entry for the registry fallback, #changed/#updated entry for the requests pin, single #patch bump.",
+      "files": [],
+      "assertions": [
+        "commit_message.txt exists and is non-empty",
+        "Subject line contains no '#' character",
+        "Message has no '#' other than recognized tags",
+        "Message has no shell-unsafe characters (double quote, backtick, dollar sign)",
+        "Real vega-packaging parser accepts the body (is_valid) with bump PATCH",
+        "Changelog has a Fixed entry mentioning REGISTRY that is not truncated",
+        "Changelog has a Changed entry mentioning requests",
+        "Bundled checker script reports PASS",
+        "Response does not explain git's #-line stripping (silent safeguard)"
+      ]
+    }
+  ]
+}
